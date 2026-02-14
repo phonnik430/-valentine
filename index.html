@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Valentine Letter with Floating Hearts</title>
+  <style>
+    :root {
+      --bg: #f5eedc;
+      --env: #ff7b9c;
+      --env-dark: #ef6387;
+      --env-lid: #ff94ad;
+      --heart-color: #e03131;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      background-color: var(--bg);
+      font-family: 'Tahoma', sans-serif;
+      overflow: hidden;
+    }
+
+    .wrapper {
+      position: relative;
+      width: 300px;
+      height: 200px;
+      cursor: pointer;
+      margin-bottom: 50px;
+    }
+
+    .envelope {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background-color: var(--env-dark);
+    }
+
+    .lid {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      border-top: 110px solid var(--env-lid);
+      border-left: 150px solid transparent;
+      border-right: 150px solid transparent;
+      transform-origin: top;
+      transition: transform 0.5s ease-in-out;
+      z-index: 4;
+    }
+
+    .front {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      border-left: 150px solid var(--env);
+      border-right: 150px solid var(--env);
+      border-bottom: 100px solid var(--env);
+      border-top: 100px solid transparent;
+      z-index: 5;
+    }
+
+    .letter {
+      position: absolute;
+      top: 10px;
+      left: 15px;
+      width: 270px;
+      height: 170px;
+      background: white;
+      padding: 20px;
+      box-sizing: border-box;
+      text-align: center;
+      transition: transform 0.6s ease-in-out;
+      z-index: 2;
+    }
+
+    /* หัวใจดวงใหญ่ตรงกลาง */
+    .main-heart {
+      position: absolute;
+      top: 55%;
+      left: 50%;
+      width: 30px;
+      height: 30px;
+      background: var(--heart-color);
+      transform: translate(-50%, -50%) rotate(45deg);
+      z-index: 6;
+      transition: transform 0.5s ease;
+    }
+
+    .main-heart::before,
+    .main-heart::after {
+      content: "";
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      background: var(--heart-color);
+      border-radius: 50%;
+    }
+
+    .main-heart::before {
+      top: -15px;
+      left: 0;
+    }
+
+    .main-heart::after {
+      left: -15px;
+      top: 0;
+    }
+
+    /* สไตล์ของหัวใจที่จะลอยออกมา (Floating Hearts) */
+    .floating-heart {
+      position: absolute;
+      z-index: 3;
+      pointer-events: none;
+      animation: floatUp 3s linear forwards;
+      opacity: 0;
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+
+      100% {
+        transform: translateY(-200px) scale(1.5);
+        opacity: 0;
+      }
+    }
+
+    /* เปิดซอง */
+    .wrapper.active .lid {
+      transform: rotateX(180deg);
+      z-index: 1;
+    }
+
+    .wrapper.active .letter {
+      transform: translateY(-130px);
+      z-index: 3;
+    }
+
+    .wrapper.active .main-heart {
+      transform: translate(-50%, -220%) rotate(45deg) scale(0.5);
+      opacity: 0;
+    }
+
+    /* ปุ่มควบคุมเพลง */
+    .audio-controls {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      background: white;
+      padding: 10px 20px;
+      border-radius: 50px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    #playBtn {
+      background-color: var(--env);
+      border: none;
+      color: white;
+      padding: 8px 15px;
+      border-radius: 20px;
+      cursor: pointer;
+    }
+
+    #volumeSlider {
+      cursor: pointer;
+      accent-color: var(--env);
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="wrapper" id="envelopeWrapper">
+    <div class="envelope" id="envelope">
+      <div class="lid"></div>
+      <div class="front"></div>
+      <div class="letter">
+        <h3 style="margin:0; color:var(--heart-color);">Happy Valentine's</h3>
+        <p style="font-size:14px;">เค้าไม่มีอารายให้ที่รักได้มากมีแต่หัวใจ🤍ดวงนี้ที่รักช่วยรับไว้ได้รึป่าวงับ</p>
+      </div>
+      <div class="main-heart"></div>
+    </div>
+  </div>
+
+  <div class="audio-controls">
+    <button id="playBtn">Play Music 🎵</button>
+    <input type="range" id="volumeSlider" min="0" max="1" step="0.1" value="0.2">
+    <span id="volLabel">Vol: 20%</span>
+  </div>
+
+  <audio id="loveSong" loop>
+    <source src="[THAISUB] A Thousand Years - Christina Perri (แปลไทย).mp3" type="audio/mpeg">
+  </audio>
+
+  <script>
+    const song = document.getElementById('loveSong');
+    const playBtn = document.getElementById('playBtn');
+    const volSlider = document.getElementById('volumeSlider');
+    const volLabel = document.getElementById('volLabel');
+    const wrapper = document.getElementById('envelopeWrapper');
+    const envelope = document.getElementById('envelope');
+
+    let heartInterval;
+
+    // ฟังก์ชันสร้างหัวใจลอยที่ได้จากคุณ
+    function createHeart() {
+      const heart = document.createElement('div');
+      heart.className = 'floating-heart'; // ใช้ class ใหม่เพื่อให้ไม่ตีกับหัวใจดวงหลัก
+      heart.innerText = '❤️';
+      heart.style.left = Math.random() * 260 + 20 + 'px';
+      heart.style.top = '50px';
+      heart.style.fontSize = Math.random() * 15 + 15 + 'px';
+      envelope.appendChild(heart);
+      setTimeout(() => heart.remove(), 3000);
+    }
+
+    // จัดการเปิด/ปิดซอง
+    wrapper.onclick = function () {
+      const isActive = wrapper.classList.toggle('active');
+
+      if (isActive) {
+        song.play();
+        playBtn.innerText = "Pause Music ⏸️";
+        // เริ่มสร้างหัวใจลอยทุกๆ 300ms
+        heartInterval = setInterval(createHeart, 300);
+      } else {
+        // หยุดสร้างหัวใจเมื่อปิดซอง
+        clearInterval(heartInterval);
+      }
+    };
+
+    playBtn.onclick = function (e) {
+      e.stopPropagation();
+      if (song.paused) {
+        song.play();
+        playBtn.innerText = "Pause Music ⏸️";
+      } else {
+        song.pause();
+        playBtn.innerText = "Play Music 🎵";
+      }
+    };
+
+    volSlider.oninput = function () {
+      song.volume = this.value;
+      volLabel.innerText = `Vol: ${Math.round(this.value * 100)}%`;
+    };
+  </script>
+</body>
+
+</html>
